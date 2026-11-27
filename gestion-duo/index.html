@@ -1027,7 +1027,7 @@
 const WORKER_URL = 'https://srv1430902.hstgr.cloud/gestion-proxy';
 const BACKLOG_LIST = '901715519091';   // Acoes - Confidencial (DUO)
 // Item 9c: o painel le as DUAS listas (aditivo). A antiga continua sendo a primeira;
-// a nova ('DUO - Acoes') entra por ultimo. Escrita nao manda lista: o proxy resolve pela tarefa.
+// a nova ('Backlog - Acoes atas') entra por ultimo. Escrita nao manda lista: o proxy resolve pela tarefa.
 const LISTA_NOVA = '901718122727';
 const BACKLOG_LISTS = [BACKLOG_LIST, LISTA_NOVA];
 const TEAM_ID     = '90171115290';
@@ -1060,7 +1060,7 @@ const AURORA = [
 ];
 
 const LIST_NAMES = {
-  '901718122727': 'DUO - Ações',
+  '901718122727': 'Backlog - Ações atas',
   '901713574304': 'Backlog - Ações ATAs',
   '901712739243': 'Administrativo',
   '901712739247': 'RGI',
@@ -1167,7 +1167,7 @@ async function fetchMembers()    {
       const r = await fetch(`${WORKER_URL}/workspace-members?list_id=${lid}`);
       if (!r.ok) continue;
       const d = await r.json();
-      for (const m of (d.members || [])) { const k = (m.username || m.email || m.id || '').toString().toLowerCase(); if (!vistos.has(k)) vistos.set(k, m); }
+      for (const m of (d.members || [])) { const k = (m.username || m.email || m.id || '').toString().toLowerCase(); const ja = vistos.get(k); if (ja) ja._listas.push(String(lid)); else vistos.set(k, Object.assign({}, m, { _listas: [String(lid)] })); }
     } catch { /* lista sem membros nao derruba o painel */ }
   }
   return [...vistos.values()];
@@ -2076,7 +2076,9 @@ window.doApprove = async function(taskId) {
 window.openAssigneeModal = function(taskId) {
   const task = findTask(taskId); if (!task) return;
   const current = new Set((task.assignees||[]).map(a => a.id));
-  const opts = state.members.map(m => `
+  const _lid = String(task._lista_origem || (task.list && task.list.id) || task.list_id || '');
+  const _daLista = state.members.filter(m => (m._listas || []).includes(_lid));
+  const opts = (_daLista.length ? _daLista : state.members).map(m => `
     <label>
       <input type="checkbox" value="${m.id}" ${current.has(m.id) ? 'checked' : ''}>
       <span>${escHTML(m.username)}</span>
